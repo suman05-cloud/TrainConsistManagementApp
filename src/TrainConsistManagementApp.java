@@ -1,70 +1,60 @@
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 
 /**
- * TrainConsistManagementApp - Use Case 14: Defensive Programming with Custom Exceptions.
- * This final use case demonstrates how to use custom checked exceptions to enforce 
- * railway business rules directly at the point of object construction.
+ * TrainConsistManagementApp - Use Case 16: Sorting Passenger Bogie Capacities.
+ * This use case demonstrates the implementation of the Bubble Sort algorithm 
+ * to organize passenger bogie capacities in ascending order without using library methods.
  */
-
-// Step 1: Define a custom exception class extending Exception
-class InvalidCapacityException extends Exception {
-    public InvalidCapacityException(String message) {
-        super(message);
-    }
-}
-
-// Step 2: Implement domain object with fail-fast validation
-class PassengerBogie {
-    private String name;
-    private int capacity;
-
-    // Use throws to declare that construction may fail if rules are violated
-    public PassengerBogie(String name, int capacity) throws InvalidCapacityException {
-        // Rule: Capacity must be greater than zero
-        if (capacity <= 0) {
-            throw new InvalidCapacityException("FORBIDDEN: Capacity '" + capacity + "' is invalid for bogie [" + name + "].");
-        }
-        this.name = name;
-        this.capacity = capacity;
-    }
-
-    @Override
-    public String toString() {
-        return String.format("%s (%d seats)", name, capacity);
-    }
-}
 
 public class TrainConsistManagementApp {
     public static void main(String[] args) {
-        // Step 3: Initialize application
-        System.out.println("=== Train Consist Management App (UC14) ===");
-        List<PassengerBogie> consist = new ArrayList<>();
+        System.out.println("=== Train Consist Management App (UC16) ===");
+        
+        // Step 1: Initialize an array of passenger bogie capacities
+        int[] capacities = {72, 24, 64, 48, 12, 56};
+        
+        System.out.println("\nInitial Capacities (Unsorted): " + Arrays.toString(capacities));
+        
+        // Step 2: Implement Bubble Sort Algorithm
+        System.out.println("Initiating Bubble Sort process...");
+        bubbleSort(capacities);
+        
+        // Step 5: Display sorted result
+        System.out.println("\nSorted Capacities (Ascending): " + Arrays.toString(capacities));
+        System.out.println("Process Complete: Bogie capacities sorted successfully using manual algorithm.");
+    }
 
-        // Case A: Creating valid bogies
-        try {
-            System.out.println("Creating high-capacity bogies for the express...");
-            consist.add(new PassengerBogie("Sleeper-Prime", 72));
-            consist.add(new PassengerBogie("Executive-Lounge", 24));
-            System.out.println("Successfully attached: " + consist);
-        } catch (InvalidCapacityException e) {
-            System.out.println("Error creating valid bogies: " + e.getMessage());
+    /**
+     * Manually sorts an array of integers using the Bubble Sort algorithm.
+     * @param arr The array to be sorted
+     */
+    public static void bubbleSort(int[] arr) {
+        int n = arr.length;
+        boolean swapped;
+        
+        // Step 3: Nested Loop Processing
+        // Outer loop for multiple passes
+        for (int i = 0; i < n - 1; i++) {
+            swapped = false;
+            System.out.println("  Pass " + (i + 1) + ": Comparing elements...");
+            
+            // Inner loop for adjacent comparisons
+            for (int j = 0; j < n - i - 1; j++) {
+                // Step 4: Adjacent values comparison and Swapping Logic
+                if (arr[j] > arr[j + 1]) {
+                    // Perform swap
+                    int temp = arr[j];
+                    arr[j] = arr[j + 1];
+                    arr[j + 1] = temp;
+                    swapped = true;
+                }
+            }
+            
+            // Optimization: If no two elements were swapped by inner loop, then break
+            if (!swapped) {
+                System.out.println("  Array is already sorted. Optimization triggered.");
+                break;
+            }
         }
-
-        // Case B: Fail-fast audit with invalid capacity
-        System.out.println("\n>>> Initiating Defensive Construction Audit <<<");
-        try {
-            System.out.println("Attempting to attach bogie with ZERO capacity...");
-            // This line will trigger the custom exception
-            consist.add(new PassengerBogie("Broken-Coach", 0));
-        } catch (InvalidCapacityException e) {
-            // Step 4: Gracefully handle the custom domain exception
-            System.err.println("CRITICAL VALIDATION ALERT: " + e.getMessage());
-            System.out.println("Security Logic: Corrupted bogie record was discarded for safety.");
-        }
-
-        // Step 5: Final system state check
-        System.out.println("\nFinal Verified Consist: " + consist);
-        System.out.println("Process Complete: System integrity maintained via custom exceptions.");
     }
 }
