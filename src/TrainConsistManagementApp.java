@@ -2,69 +2,93 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * TrainConsistManagementApp - Use Case 14: Defensive Programming with Custom Exceptions.
- * This final use case demonstrates how to use custom checked exceptions to enforce 
- * railway business rules directly at the point of object construction.
+ * TrainConsistManagementApp - Use Case 15: Safe Cargo Assignment Handling.
+ * This use case demonstrates how to handle unsafe cargo assignments safely using 
+ * custom runtime exceptions, try-catch-finally blocks, and graceful failure handling.
  */
 
-// Step 1: Define a custom exception class extending Exception
-class InvalidCapacityException extends Exception {
-    public InvalidCapacityException(String message) {
+// Step 1: Define a custom runtime exception for unsafe cargo assignments
+class CargoSafetyException extends RuntimeException {
+    public CargoSafetyException(String message) {
         super(message);
     }
 }
 
-// Step 2: Implement domain object with fail-fast validation
-class PassengerBogie {
+// Step 2: Implement domain object with cargo validation logic
+class GoodsBogie {
     private String name;
-    private int capacity;
+    private String shape;
+    private String currentCargo;
 
-    // Use throws to declare that construction may fail if rules are violated
-    public PassengerBogie(String name, int capacity) throws InvalidCapacityException {
-        // Rule: Capacity must be greater than zero
-        if (capacity <= 0) {
-            throw new InvalidCapacityException("FORBIDDEN: Capacity '" + capacity + "' is invalid for bogie [" + name + "].");
-        }
+    public GoodsBogie(String name, String shape) {
         this.name = name;
-        this.capacity = capacity;
+        this.shape = shape;
+    }
+
+    public void assignCargo(String cargo) {
+        System.out.println("Validating assignment: Cargo [" + cargo + "] -> Bogie Shape [" + shape + "]");
+        
+        // Rule: Petroleum cannot be assigned to a Rectangular bogie for safety reasons
+        if (cargo.equalsIgnoreCase("Petroleum") && shape.equalsIgnoreCase("Rectangular")) {
+            throw new CargoSafetyException("CRITICAL SAFETY BREACH: Petroleum cannot be stored in a Rectangular bogie (Requires Tanker Bogie).");
+        }
+        
+        this.currentCargo = cargo;
+        System.out.println("SUCCESS: " + cargo + " successfully assigned to " + name + ".");
     }
 
     @Override
     public String toString() {
-        return String.format("%s (%d seats)", name, capacity);
+        return String.format("%s (%s) - Cargo: %s", name, shape, (currentCargo == null ? "None" : currentCargo));
     }
 }
 
 public class TrainConsistManagementApp {
     public static void main(String[] args) {
-        // Step 3: Initialize application
-        System.out.println("=== Train Consist Management App (UC14) ===");
-        List<PassengerBogie> consist = new ArrayList<>();
-
-        // Case A: Creating valid bogies
+        System.out.println("=== Train Consist Management App (UC15) ===");
+        
+        GoodsBogie rectangularBogie = new GoodsBogie("GB-401", "Rectangular");
+        GoodsBogie tankerBogie = new GoodsBogie("TB-902", "Cylindrical");
+        
+        // Scenario 1: Safe Assignment
+        System.out.println("\n--- Initiating Safe Assignment ---");
         try {
-            System.out.println("Creating high-capacity bogies for the express...");
-            consist.add(new PassengerBogie("Sleeper-Prime", 72));
-            consist.add(new PassengerBogie("Executive-Lounge", 24));
-            System.out.println("Successfully attached: " + consist);
-        } catch (InvalidCapacityException e) {
-            System.out.println("Error creating valid bogies: " + e.getMessage());
+            rectangularBogie.assignCargo("Grains");
+        } catch (CargoSafetyException e) {
+            System.err.println("Error: " + e.getMessage());
+        } finally {
+            System.out.println("Audit Log: Grains assignment attempt finished.");
         }
 
-        // Case B: Fail-fast audit with invalid capacity
-        System.out.println("\n>>> Initiating Defensive Construction Audit <<<");
+        // Scenario 2: Unsafe Assignment (Expect Exception)
+        System.out.println("\n--- Initiating Unsafe Assignment ---");
         try {
-            System.out.println("Attempting to attach bogie with ZERO capacity...");
-            // This line will trigger the custom exception
-            consist.add(new PassengerBogie("Broken-Coach", 0));
-        } catch (InvalidCapacityException e) {
-            // Step 4: Gracefully handle the custom domain exception
-            System.err.println("CRITICAL VALIDATION ALERT: " + e.getMessage());
-            System.out.println("Security Logic: Corrupted bogie record was discarded for safety.");
+            System.out.println("Attempting to load petroleum into a rectangular bogie...");
+            // This will throw CargoSafetyException
+            rectangularBogie.assignCargo("Petroleum");
+        } catch (CargoSafetyException e) {
+            // Step 3: Caught in the catch block
+            System.err.println("CAUGHT EXCEPTION: " + e.getMessage());
+            System.out.println("Action: Cargo loading aborted. Safety protocol maintained.");
+        } finally {
+            // Step 4: finally block executes cleanup or logging
+            System.out.println("Audit Log: Petroleum assignment attempt finished. System is stable.");
         }
 
-        // Step 5: Final system state check
-        System.out.println("\nFinal Verified Consist: " + consist);
-        System.out.println("Process Complete: System integrity maintained via custom exceptions.");
+        // Scenario 3: Valid Assignment for comparison
+        System.out.println("\n--- Initiating Valid Tanker Assignment ---");
+        try {
+            tankerBogie.assignCargo("Petroleum");
+        } catch (CargoSafetyException e) {
+            System.err.println("Unexpected Error: " + e.getMessage());
+        } finally {
+            System.out.println("Audit Log: Tanker assignment attempt finished.");
+        }
+
+        // Step 5: Program continues safely
+        System.out.println("\nFinal Fleet Status:");
+        System.out.println(rectangularBogie);
+        System.out.println(tankerBogie);
+        System.out.println("\nProcess Complete: Application survived potential crashes due to structured exception handling.");
     }
 }
